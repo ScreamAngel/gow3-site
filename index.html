@@ -45,7 +45,7 @@
     <link rel="icon" type="image/png" href="gow3.png">
 
     <!-- Stylesheets -->
-    <link rel="stylesheet" href="gow3.css?v=1.8">
+    <link rel="stylesheet" href="gow3.css?v=1.9">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css"
         integrity="sha512-Evv84Mr4kqVGRNSgIGL/F/aIDqQb7xQ2vcrdIwxfjThSH8CSR7PBEakCr51Ck+w+/U6swU2Im1vVX0SVk9ABhg=="
         crossorigin="anonymous" referrerpolicy="no-referrer" />
@@ -109,9 +109,8 @@
                             </div>
                         </div>
 
-                        <!-- Spartan Mini Audio Player -->
+                        <!-- Spartan Mini Audio Player (Powered by YouTube) -->
                         <div class="spartan-player">
-                            <audio id="bgAudio" preload="none" src="rage of sparta.mp3"></audio>
                             <button id="audioPlayBtn" class="player-btn" type="button" title="Müziği Çal / Durdur">
                                 <i class="fa-solid fa-play"></i>
                             </button>
@@ -418,8 +417,11 @@
         </div>
     </footer>
 
+    <!-- Offscreen YouTube Player for Spartan Audio Stream -->
+    <div id="ytAudioContainer"></div>
+
     <!-- Dynamic JavaScript -->
-    <script src="gow3.js?v=1.8"></script>
+    <script src="gow3.js?v=1.9"></script>
 </body>
 
 </html>

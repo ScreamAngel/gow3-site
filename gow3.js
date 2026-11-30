@@ -719,48 +719,35 @@ async function initGitHubRelease() {
 }
 
 /* ==========================================================================
-   3. Spartan Audio Player (Rage of Sparta & Tides of Chaos)
+   3. Spartan Audio Player (Powered by Official YouTube Streams)
    ========================================================================== */
 const playlist = [
-    { title: 'Rage of Sparta', file: 'rage of sparta.mp3' },
-    { title: 'Tides of Chaos', file: 'tides of chaos.mp3' }
+    { title: 'Rage of Sparta', videoId: '9a4Rx7T_lwc' },
+    { title: 'Tides of Chaos', videoId: 'FnBgK88XmcI' }
 ];
 
 let currentTrackIndex = 0;
 let isAudioPlaying = false;
+let ytPlayer = null;
+let isYtReady = false;
+let pendingPlayRequest = false;
 
 function initAudioPlayer() {
-    const audioEl = document.getElementById('bgAudio');
     const playBtn = document.getElementById('audioPlayBtn');
     const trackBtn = document.getElementById('audioTrackBtn');
     const trackName = document.getElementById('currentTrackName');
     const visualizer = document.getElementById('audioVisualizer');
 
-    if (!audioEl || !playBtn) return;
+    if (!playBtn) return;
 
     function updateTrackUI() {
         if (trackName) {
             trackName.textContent = playlist[currentTrackIndex].title;
         }
-        audioEl.src = playlist[currentTrackIndex].file;
-    }
-
-    function togglePlay() {
-        if (audioEl.paused) {
-            audioEl.play().then(() => {
-                isAudioPlaying = true;
-                updatePlayState(true);
-            }).catch(e => {
-                console.log('Audio playback prevented or waiting for interaction:', e);
-            });
-        } else {
-            audioEl.pause();
-            isAudioPlaying = false;
-            updatePlayState(false);
-        }
     }
 
     function updatePlayState(playing) {
+        isAudioPlaying = playing;
         if (playBtn) {
             const icon = playBtn.querySelector('i');
             if (icon) {
@@ -772,11 +759,34 @@ function initAudioPlayer() {
         }
     }
 
+    function togglePlay() {
+        if (!isYtReady || !ytPlayer || typeof ytPlayer.getPlayerState !== 'function') {
+            pendingPlayRequest = !pendingPlayRequest;
+            updatePlayState(pendingPlayRequest);
+            return;
+        }
+
+        const state = ytPlayer.getPlayerState();
+        // 1 = PLAYING, 3 = BUFFERING
+        if (state === 1 || state === 3) {
+            ytPlayer.pauseVideo();
+            updatePlayState(false);
+        } else {
+            ytPlayer.playVideo();
+            updatePlayState(true);
+        }
+    }
+
     function nextTrack() {
         currentTrackIndex = (currentTrackIndex + 1) % playlist.length;
         updateTrackUI();
-        if (isAudioPlaying) {
-            audioEl.play().catch(e => console.log(e));
+
+        if (isYtReady && ytPlayer && typeof ytPlayer.loadVideoById === 'function') {
+            if (isAudioPlaying) {
+                ytPlayer.loadVideoById(playlist[currentTrackIndex].videoId);
+            } else {
+                ytPlayer.cueVideoById(playlist[currentTrackIndex].videoId);
+            }
         }
     }
 
@@ -786,12 +796,66 @@ function initAudioPlayer() {
         trackBtn.addEventListener('click', nextTrack);
     }
 
-    audioEl.addEventListener('ended', () => {
-        nextTrack();
-    });
+    // Load YouTube IFrame API asynchronously
+    loadYouTubeIframeAPI(updatePlayState, nextTrack);
+}
 
-    audioEl.addEventListener('pause', () => updatePlayState(false));
-    audioEl.addEventListener('play', () => updatePlayState(true));
+function loadYouTubeIframeAPI(updatePlayState, nextTrack) {
+    window.onYouTubeIframeAPIReady = function() {
+        const container = document.getElementById('ytAudioContainer');
+        if (!container) return;
+
+        ytPlayer = new YT.Player('ytAudioContainer', {
+            height: '200',
+            width: '200',
+            videoId: playlist[currentTrackIndex].videoId,
+            playerVars: {
+                autoplay: 0,
+                controls: 0,
+                disablekb: 1,
+                fs: 0,
+                modestbranding: 1,
+                rel: 0,
+                playsinline: 1
+            },
+            events: {
+                onReady: function(event) {
+                    isYtReady = true;
+                    if (pendingPlayRequest) {
+                        pendingPlayRequest = false;
+                        event.target.playVideo();
+                    }
+                },
+                onStateChange: function(event) {
+                    if (event.data === YT.PlayerState.PLAYING) {
+                        updatePlayState(true);
+                    } else if (event.data === YT.PlayerState.PAUSED) {
+                        updatePlayState(false);
+                    } else if (event.data === YT.PlayerState.ENDED) {
+                        nextTrack();
+                    }
+                },
+                onError: function(err) {
+                    console.warn('YouTube Audio Player Notice:', err.data);
+                    updatePlayState(false);
+                }
+            }
+        });
+    };
+
+    if (window.YT && window.YT.Player) {
+        window.onYouTubeIframeAPIReady();
+    } else {
+        const tag = document.createElement('script');
+        tag.src = 'https://www.youtube.com/iframe_api';
+        tag.async = true;
+        const firstScript = document.getElementsByTagName('script')[0];
+        if (firstScript && firstScript.parentNode) {
+            firstScript.parentNode.insertBefore(tag, firstScript);
+        } else {
+            document.head.appendChild(tag);
+        }
+    }
 }
 
 /* ==========================================================================

@@ -513,6 +513,17 @@ header .container {
   }
 }
 
+#ytAudioContainer {
+  position: fixed;
+  left: -9999px;
+  top: -9999px;
+  width: 200px;
+  height: 200px;
+  opacity: 0.01;
+  pointer-events: none;
+  z-index: -9999;
+}
+
 /* ==========================================================================
    Hero Section
    ========================================================================== */
